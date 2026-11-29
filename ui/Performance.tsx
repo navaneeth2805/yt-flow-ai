@@ -1,0 +1,4 @@
+'use client';
+import {LineChart,Line,XAxis,YAxis,CartesianGrid,ResponsiveContainer,Tooltip} from 'recharts';
+import {Row,stamp} from './types';
+export function Performance({points}:{points:Row[]}){if(!points?.length)return null;const data=points.map(p=>({time:stamp(p.created),views:p.views==null?null:Number(p.views)}));return <div style={{height:185,width:'100%',marginTop:12}}><ResponsiveContainer width="100%" height="100%"><LineChart data={data}><CartesianGrid stroke="#292935" vertical={false}/><XAxis dataKey="time" stroke="#a4a1b3" fontSize={10}/><YAxis stroke="#a4a1b3" fontSize={10}/><Tooltip contentStyle={{background:'#191722',borderColor:'#3d3648'}}/><Line type="monotone" dataKey="views" name="Observed views" stroke="#ac90fb" dot strokeWidth={2} isAnimationActive={false}/></LineChart></ResponsiveContainer></div>}

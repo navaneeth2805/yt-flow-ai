@@ -1,0 +1,8 @@
+node_modules
+.next
+.studio-data
+.env
+*.zip
+*.tsbuildinfo
+.git
+*.log

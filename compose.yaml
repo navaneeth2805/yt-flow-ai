@@ -1,0 +1,55 @@
+x-app: &app
+  build: .
+  env_file: .env
+  environment: &environment
+    APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env}
+    DATABASE_URL: postgresql://ytflow:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/ytflow
+    REDIS_URL: redis://redis:6379
+    DATA_DIR: /data
+    NODE_ENV: production
+  volumes:
+    - media:/data
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ytflow
+      POSTGRES_DB: ytflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ytflow -d ytflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    command: ["node","node_modules/prisma/build/index.js","migrate","deploy"]
+    depends_on:
+      db: {condition: service_healthy}
+  web:
+    <<: *app
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+  worker:
+    <<: *app
+    command: ["node","server/worker.mjs"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+volumes:
+  postgres:
+  redis:
+  media:

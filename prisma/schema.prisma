@@ -1,0 +1,416 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model Workspace {
+  id String @id
+  name String
+  created String
+  refs_User_workspace User[] @relation("User_workspace")
+  refs_Channel_workspace Channel[] @relation("Channel_workspace")
+  refs_VideoRequest_workspace VideoRequest[] @relation("VideoRequest_workspace")
+  refs_ProductionJob_workspace ProductionJob[] @relation("ProductionJob_workspace")
+  refs_JobExecution_workspace JobExecution[] @relation("JobExecution_workspace")
+  refs_Integration_workspace Integration[] @relation("Integration_workspace")
+  refs_Automation_workspace Automation[] @relation("Automation_workspace")
+}
+
+model User {
+  id String @id
+  workspace String
+  rel_workspace Workspace @relation("User_workspace", fields: [workspace], references: [id], onDelete: Cascade)
+  email String @unique
+  password String
+  role String
+  created String
+  refs_Session_userId Session[] @relation("Session_userId")
+  refs_OAuthState_userId OAuthState[] @relation("OAuthState_userId")
+}
+
+model Session {
+  id String @id
+  userId String
+  rel_userId User @relation("Session_userId", fields: [userId], references: [id], onDelete: Cascade)
+  expires String
+}
+
+model AnalyticsSnapshot {
+  id String @id
+  channel String
+  data Json
+  created String
+  relChannel Channel @relation(fields: [channel], references: [id], onDelete: Cascade)
+  @@index([channel, created])
+}
+
+model Channel {
+  observations AnalyticsSnapshot[]
+  id String @id
+  workspace String
+  rel_workspace Workspace @relation("Channel_workspace", fields: [workspace], references: [id], onDelete: Cascade)
+  name String
+  data Json
+  created String
+  refs_VideoRequest_channel VideoRequest[] @relation("VideoRequest_channel")
+  refs_ChannelIntegration_channel ChannelIntegration[] @relation("ChannelIntegration_channel")
+  refs_OAuthState_channel OAuthState[] @relation("OAuthState_channel")
+  refs_Automation_channel Automation[] @relation("Automation_channel")
+}
+
+model VideoRequest {
+  id String @id
+  workspace String
+  rel_workspace Workspace @relation("VideoRequest_workspace", fields: [workspace], references: [id], onDelete: Cascade)
+  channel String
+  rel_channel Channel @relation("VideoRequest_channel", fields: [channel], references: [id], onDelete: Cascade)
+  topic String
+  dedupe String?
+  status String
+  version Int
+  data Json
+  created String
+  updated String
+  refs_ScriptVersion_project ScriptVersion[] @relation("ScriptVersion_project")
+  refs_ProductionJob_project ProductionJob[] @relation("ProductionJob_project")
+  refs_Approval_project Approval[] @relation("Approval_project")
+  refs_ReviewToken_project ReviewToken[] @relation("ReviewToken_project")
+  refs_MediaAsset_project MediaAsset[] @relation("MediaAsset_project")
+  refs_PublishingJob_project PublishingJob[] @relation("PublishingJob_project")
+  refs_PublishedVideo_project PublishedVideo[] @relation("PublishedVideo_project")
+  refs_ContentSchedule_project ContentSchedule[] @relation("ContentSchedule_project")
+  refs_VideoIdea_project VideoIdea[] @relation("VideoIdea_project")
+  refs_ResearchSource_project ResearchSource[] @relation("ResearchSource_project")
+  refs_ContentStrategy_project ContentStrategy[] @relation("ContentStrategy_project")
+  refs_KeywordResearch_project KeywordResearch[] @relation("KeywordResearch_project")
+  refs_CompetitorAnalysis_project CompetitorAnalysis[] @relation("CompetitorAnalysis_project")
+  refs_Script_project Script[] @relation("Script_project")
+  refs_ScriptScene_project ScriptScene[] @relation("ScriptScene_project")
+  refs_Storyboard_project Storyboard[] @relation("Storyboard_project")
+  refs_StoryboardScene_project StoryboardScene[] @relation("StoryboardScene_project")
+  refs_Thumbnail_project Thumbnail[] @relation("Thumbnail_project")
+  refs_Voiceover_project Voiceover[] @relation("Voiceover_project")
+  refs_ShortVideo_project ShortVideo[] @relation("ShortVideo_project")
+  refs_Subtitle_project Subtitle[] @relation("Subtitle_project")
+  refs_VideoPackage_project VideoPackage[] @relation("VideoPackage_project")
+  refs_QualityCheck_project QualityCheck[] @relation("QualityCheck_project")
+  refs_Notification_project Notification[] @relation("Notification_project")
+  refs_ErrorLog_project ErrorLog[] @relation("ErrorLog_project")
+  @@unique([workspace, dedupe])
+  @@index([workspace, updated])
+}
+
+model ScriptVersion {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ScriptVersion_project", fields: [project], references: [id], onDelete: Cascade)
+  version Int
+  data Json
+  created String
+}
+
+model ProductionJob {
+  id String @id
+  workspace String
+  rel_workspace Workspace @relation("ProductionJob_workspace", fields: [workspace], references: [id], onDelete: Cascade)
+  project String
+  rel_project VideoRequest @relation("ProductionJob_project", fields: [project], references: [id], onDelete: Cascade)
+  kind String
+  status String
+  step String
+  args Json
+  attempts Int
+  lease String?
+  error String?
+  created String
+  updated String
+  @@index([status, created])
+  @@index([project, status])
+}
+
+model Approval {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("Approval_project", fields: [project], references: [id], onDelete: Cascade)
+  actor String
+  decision String
+  note String
+  version Int
+  created String
+}
+
+model ReviewToken {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ReviewToken_project", fields: [project], references: [id], onDelete: Cascade)
+  version Int
+  expires String
+}
+
+model MediaAsset {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("MediaAsset_project", fields: [project], references: [id], onDelete: Cascade)
+  kind String
+  mime String
+  name String
+  bytes Int
+  data Json
+  created String
+  @@index([project, kind])
+}
+
+model ChannelIntegration {
+  id String @id
+  channel String
+  rel_channel Channel @relation("ChannelIntegration_channel", fields: [channel], references: [id], onDelete: Cascade)
+  provider String
+  secret String
+  updated String
+  @@unique([channel, provider])
+}
+
+model OAuthState {
+  id String @id
+  channel String
+  rel_channel Channel @relation("OAuthState_channel", fields: [channel], references: [id], onDelete: Cascade)
+  userId String
+  rel_userId User @relation("OAuthState_userId", fields: [userId], references: [id], onDelete: Cascade)
+  expires String
+}
+
+model JobExecution {
+  id String @id
+  workspace String
+  rel_workspace Workspace @relation("JobExecution_workspace", fields: [workspace], references: [id], onDelete: Cascade)
+  project String?
+  actor String
+  event String
+  detail String
+  created String
+  @@index([workspace, created])
+}
+
+model PublishingJob {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("PublishingJob_project", fields: [project], references: [id], onDelete: Cascade)
+  actor String
+  version Int
+  session String?
+  offset Int
+  data Json
+  created String
+}
+
+model PublishedVideo {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("PublishedVideo_project", fields: [project], references: [id], onDelete: Cascade)
+  data Json
+  created String
+}
+
+model ContentSchedule {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ContentSchedule_project", fields: [project], references: [id], onDelete: Cascade)
+  at String
+  kind String
+  created String
+}
+
+model Integration {
+  id String @id
+  workspace String
+  rel_workspace Workspace @relation("Integration_workspace", fields: [workspace], references: [id], onDelete: Cascade)
+  provider String
+  secret String
+  data Json
+  updated String
+  @@unique([workspace, provider])
+}
+
+model Automation {
+  id String @id
+  workspace String
+  rel_workspace Workspace @relation("Automation_workspace", fields: [workspace], references: [id], onDelete: Cascade)
+  channel String
+  rel_channel Channel @relation("Automation_channel", fields: [channel], references: [id], onDelete: Cascade)
+  at String
+  data Json
+  created String
+}
+
+model VideoIdea {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("VideoIdea_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model ResearchSource {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ResearchSource_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model ContentStrategy {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ContentStrategy_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model KeywordResearch {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("KeywordResearch_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model CompetitorAnalysis {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("CompetitorAnalysis_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model Script {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("Script_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model ScriptScene {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ScriptScene_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model Storyboard {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("Storyboard_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model StoryboardScene {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("StoryboardScene_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model Thumbnail {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("Thumbnail_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model Voiceover {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("Voiceover_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model ShortVideo {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ShortVideo_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model Subtitle {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("Subtitle_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model VideoPackage {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("VideoPackage_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model QualityCheck {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("QualityCheck_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model Notification {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("Notification_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@unique([project, ordinal])
+}
+
+model ErrorLog {
+  id String @id
+  project String
+  rel_project VideoRequest @relation("ErrorLog_project", fields: [project], references: [id], onDelete: Cascade)
+  ordinal Int
+  data Json
+  created String
+  @@index([project, ordinal])
+}

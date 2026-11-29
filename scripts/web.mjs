@@ -1,0 +1,10 @@
+import http from 'node:http';
+import next from 'next';
+import {server} from '../server/main.mjs';
+const port=Number(process.env.PORT||3000),host=process.env.WEB_HOST||'127.0.0.1';
+const app=next({dev:process.argv[2]!=='start',webpack:true,hostname:host,port});
+await app.prepare();
+const backend=server().listeners('request')[0],front=app.getRequestHandler();
+const web=http.createServer((req,res)=>req.url?.startsWith('/api/')?backend(req,res):front(req,res));
+const ready=()=>console.log('YT Flow studio ready at '+(process.env.APP_URL||'http://localhost:'+port));
+if(process.env.TEST_SOCKET)web.listen(process.env.TEST_SOCKET,ready);else web.listen(port,host,ready);
